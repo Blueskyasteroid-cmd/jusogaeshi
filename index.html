@@ -65,7 +65,7 @@
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     text-align:center;position:relative;padding:40px 0 56px;
   }
-  .seal-wrap{position:relative;width:min(60vw,290px);aspect-ratio:1;margin:0 auto}
+  .seal-wrap{position:relative;width:min(74vw,350px);margin:0 auto}
   .seal{width:100%;height:100%;animation:spin 90s linear infinite;filter:drop-shadow(0 0 18px rgba(220,214,202,.35))}
   @keyframes spin{to{transform:rotate(360deg)}}
   .seal-center{
@@ -217,25 +217,7 @@
     <p class="bonji" lang="sa" aria-label="ノウマク サンマンダ バサラダン センダ マカロシャダ ソワタヤ ウンタラタ カンマン">𑖡𑖦𑖾 𑖭𑖦𑖡𑖿𑖝𑖪𑖕𑖿𑖨𑖯𑖜𑖯𑖽<br>𑖓𑖜𑖿𑖚𑖦𑖮𑖯𑖨𑖺𑖬𑖜 𑖭𑖿𑖣𑖺𑖘𑖧<br>𑖮𑖳𑖽𑖝𑖿𑖨𑖘𑖿 𑖮𑖯𑖽𑖦𑖯𑖽</p>
     <p class="bonji-reading">ノウマク サンマンダ バサラダン センダ マカロシャダ<br>ソワタヤ ウンタラタ カンマン</p>
     <div class="seal-wrap" aria-hidden="true">
-      <svg class="seal" viewBox="0 0 200 200" fill="none">
-        <circle cx="100" cy="100" r="96" stroke="rgba(245,242,236,.5)" stroke-width="1"/>
-        <circle cx="100" cy="100" r="88" stroke="rgba(232,213,168,.55)" stroke-width="1"/>
-        <circle cx="100" cy="100" r="66" stroke="rgba(220,214,202,.4)" stroke-width="1"/>
-        <!-- 五芒星 -->
-        <path d="M100 14 L150.6 169.6 L18.2 73.4 L181.8 73.4 L49.4 169.6 Z"
-              stroke="rgba(245,242,236,.85)" stroke-width="1.6" stroke-linejoin="round"/>
-        <path d="M100 34 L138.2 151.6 L37.1 78.2 L162.9 78.2 L61.8 151.6 Z"
-              stroke="rgba(232,213,168,.6)" stroke-width="1" stroke-linejoin="round"/>
-        <!-- 頂点の玉 -->
-        <g fill="#f5f2ec">
-          <circle cx="100" cy="14" r="3.4"/>
-          <circle cx="181.8" cy="73.4" r="3.4"/>
-          <circle cx="150.6" cy="169.6" r="3.4"/>
-          <circle cx="49.4" cy="169.6" r="3.4"/>
-          <circle cx="18.2" cy="73.4" r="3.4"/>
-        </g>
-      </svg>
-      <div class="seal-center"><div class="moon"></div></div>
+      <img class="seal" src="pentagram.png" alt="">
     </div>
 
     <h1>呪詛返し</h1>
@@ -393,24 +375,17 @@
       ctx.fill();
     }
 
-    /* 五芒星と月 */
     var cx = W / 2, cy = 300;
-    ctx.beginPath(); ctx.arc(cx, cy, 196, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(245,242,236,0.5)"; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx, cy, 180, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(232,213,168,0.55)"; ctx.lineWidth = 1.2; ctx.stroke();
-    drawPentagram(ctx, cx, cy, 176, "rgba(245,242,236,0.9)", 2.6);
-    drawPentagram(ctx, cx, cy, 132, "rgba(232,213,168,0.55)", 1.4);
-    var moon = ctx.createRadialGradient(cx - 16, cy - 16, 4, cx, cy, 52);
-    moon.addColorStop(0, "#ffffff");
-    moon.addColorStop(0.6, "#f7f0df");
-    moon.addColorStop(1, "#d8c9a3");
-    ctx.save();
-    ctx.shadowColor = "rgba(247,240,223,0.85)";
-    ctx.shadowBlur = 46;
-    ctx.beginPath(); ctx.arc(cx, cy, 48, 0, Math.PI * 2);
-    ctx.fillStyle = moon; ctx.fill();
-    ctx.restore();
+    /* 五芒星（透過・白反転した画像） */
+    if (pentaImage && pentaImage.complete && pentaImage.naturalWidth){
+      var pw = 460, ph = pw * pentaImage.naturalHeight / pentaImage.naturalWidth;
+      ctx.save();
+      ctx.shadowColor = "rgba(245,242,236,0.55)";
+      ctx.shadowBlur = 34;
+      ctx.globalAlpha = 0.96;
+      ctx.drawImage(pentaImage, cx - pw / 2, cy - ph / 2, pw, ph);
+      ctx.restore();
+    }
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -493,6 +468,8 @@
 
   var bgImage = new Image();
   bgImage.src = "bg.jpg";
+  var pentaImage = new Image();
+  pentaImage.src = "pentagram.png";
   var spellCanvas = null;
   var spellImg = document.getElementById("spellImg");
 
@@ -500,10 +477,13 @@
     spellCanvas = buildSpellImage();
     spellImg.src = spellCanvas.toDataURL("image/png");
   }
-  var bgReady = new Promise(function(resolve){
-    if (bgImage.complete) resolve();
-    else { bgImage.onload = resolve; bgImage.onerror = resolve; }
-  });
+  function imgReady(img){
+    return new Promise(function(resolve){
+      if (img.complete) resolve();
+      else { img.onload = resolve; img.onerror = resolve; }
+    });
+  }
+  var bgReady = Promise.all([imgReady(bgImage), imgReady(pentaImage)]);
   var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
   Promise.all([fontsReady, bgReady]).then(prepareImage);
 
