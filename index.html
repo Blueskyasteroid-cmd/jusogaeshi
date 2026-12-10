@@ -220,7 +220,7 @@
       九字を唱え、<span class="thin">そっくりそのまま</span>お返し申す。
     </p>
     <button class="cast-btn" id="castBtn" type="button">呪詛を返す</button>
-    <p class="lead" style="margin-top:18px;font-size:13px">一文字ごとに、神楽鈴の音が鳴ります。</p>
+    <p class="lead" style="margin-top:18px;font-size:13px">一文字ごとに、神楽鈴の音が鳴ります。初めて開いたときは、そのまま唱え始めます。</p>
   </section>
 
   <section class="result" id="result" aria-live="polite">
@@ -526,10 +526,26 @@
     soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
     if (!soundOn) suzuSounds.forEach(function(a){ a.pause(); });
   });
+  /* ブラウザの決まりで、触る前は音が出せないことがある。
+     画面に一度触れたら、その後の鈴は鳴るようにしておく。 */
+  var audioUnlocked = false;
+  document.addEventListener("pointerdown", function(){
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    suzuSounds.forEach(function(a){
+      var wasMuted = a.muted;
+      a.muted = true;
+      var p = a.play();
+      if (p && p.then) p.then(function(){ if (!a.dataset.ringing){ a.pause(); a.currentTime = 0; } a.muted = wasMuted; }).catch(function(){ a.muted = wasMuted; });
+    });
+  }, { passive: true });
   function ringSuzu(idx){
     if (!soundOn) return;
     var a = suzuSounds[idx];
     try {
+      a.dataset.ringing = "1";
+      a.onended = function(){ delete a.dataset.ringing; };
+      a.muted = false;
       a.currentTime = 0;
       var p = a.play();
       if (p && p.catch) p.catch(function(){});
@@ -588,6 +604,18 @@
   }
 
   castBtn.addEventListener("click", cast);
+
+  /* 初めて開いたときだけ、ボタンを押さなくてもいきなり九字が浮かび上がる。
+     2回目からはボタンを押して唱える。 */
+  var FIRST_KEY = "jusogaeshi-first-visit-done";
+  var isFirstVisit = false;
+  try {
+    isFirstVisit = !localStorage.getItem(FIRST_KEY);
+    if (isFirstVisit) localStorage.setItem(FIRST_KEY, "1");
+  } catch(e){}
+  if (isFirstVisit){
+    later(cast, 650);
+  }
   document.getElementById("againBtn").addEventListener("click", function(){
     window.scrollTo({ top: 0, behavior: "smooth" });
     later(cast, 550);
